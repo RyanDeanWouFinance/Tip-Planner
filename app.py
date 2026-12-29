@@ -90,6 +90,8 @@ if st.button("Save shift"):
 
     except sqlite3.IntegrityError:
 
+        conn.rollback()
+
         st.warning(f"You already saved a {shift_type} {job_code} shift on {shift_date}.")
 
 st.header("Saved shifts")
