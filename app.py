@@ -32,6 +32,10 @@ st.header("Log a shift")
 
 shift_date = st.date_input("Date")
 
+shift_type = st.selectbox("Shift", ["AM", "PM", "Double"])
+
+job_code = st.selectbox("Job-Code", ["To-Go", "Server", "Bartender"])
+
 hours = st.number_input("Hours worked", min_value=0, max_value=24, step=1)
 
 minutes = st.number_input("Minutes", min_value=0, max_value=59, step=1)
@@ -39,6 +43,8 @@ minutes = st.number_input("Minutes", min_value=0, max_value=59, step=1)
 cash_tips = st.number_input("Cash tips ($)", min_value=0.0, step=1.0)
 
 card_tips = st.number_input("Card tips ($)", min_value=0.0, step=1.0)
+
+st.caption("Do not include catering tips, they are on your check.")
 
 total_sales = st.number_input("Total sales ($)", min_value=0.0, step=1.0)
 
@@ -68,17 +74,23 @@ if total_sales > 0:
 
 if st.button("Save shift"):
 
-    conn.execute(
+    try:
 
-        "INSERT INTO shifts (shift_date, shift_hours, cash_tips, card_tips, total_sales) VALUES(?,?,?,?,?)",
+        conn.execute(
 
-        (str(shift_date), shift_hours, cash_tips, card_tips, total_sales),
+            "INSERT INTO shifts (shift_date, shift_type, job_code, shift_hours, cash_tips, card_tips, total_sales) VALUES (?, ?, ?, ?, ?, ?, ?)",
 
-    )
+            (str(shift_date), shift_type, job_code, shift_hours, cash_tips, card_tips, total_sales),
 
-    conn.commit()
+        )
 
-    st.success("Shift saved!")
+        conn.commit()
+
+        st.success("Shift saved!")
+
+    except sqlite3.IntegrityError:
+
+        st.warning(f"You already saved a {shift_type} {job_code} shift on {shift_date}.")
 
 st.header("Saved shifts")
 
@@ -86,7 +98,7 @@ saved = pd.read_sql_query("SELECT * FROM shifts ORDER BY shift_date DESC", conn)
 
 st.dataframe(saved)
 
-st.header("weekly totals")
+st.header("Weekly totals")
 
 weekly = pd.read_sql_query("""
     SELECT strftime('%Y-%W', shift_date) AS week,
